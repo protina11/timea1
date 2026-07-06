@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생산성 타이머: 뽀모도로 & 스톱워치</title>
+    <!-- Tailwind CSS (스타일링) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 부드러운 전환 효과를 위한 커스텀 클래스 */
+        .transition-colors-all { transition: all 0.3s ease; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        /* 스크롤바 숨기기 (체크리스트용) */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800 font-sans transition-colors-all" id="body-bg">
+
+    <div class="max-w-md mx-auto pt-8 px-4 h-screen flex flex-col">
+        
+        <!-- 탭 네비게이션 -->
+        <div class="flex justify-center space-x-2 mb-6">
+            <button onclick="switchTab('pomodoro')" id="tab-pomodoro" class="px-6 py-2 rounded-full font-bold bg-indigo-600 text-white shadow-md transition-colors-all">
+                <i class="fa-solid fa-tomato mr-2"></i>뽀모도로
+            </button>
+            <button onclick="switchTab('stopwatch')" id="tab-stopwatch" class="px-6 py-2 rounded-full font-bold bg-white text-gray-600 shadow-sm transition-colors-all hover:bg-gray-50">
+                <i class="fa-solid fa-stopwatch mr-2"></i>스톱워치
+            </button>
+        </div>
+
+        <!-- 메인 컨텐츠 영역 -->
+        <main class="flex-1 flex flex-col gap-6">
+            
+            <!-- ============================== -->
+            <!-- 뽀모도로 탭 -->
+            <!-- ============================== -->
+            <section id="view-pomodoro" class="flex flex-col gap-6 h-full">
+                <!-- 타이머 디스플레이 -->
+                <div class="glass-panel rounded-3xl p-8 text-center flex flex-col items-center justify-center relative overflow-hidden">
+                    <div id="pomodoro-mode-badge" class="absolute top-4 px-4 py-1 rounded-full text-sm font-bold bg-indigo-100 text-indigo-700">
+                        집중 시간
+                    </div>
+                    
+                    <div class="mt-4 mb-2">
+                        <span id="pomodoro-time" class="text-7xl font-black tracking-tighter text-gray-800">25:00</span>
+                    </div>
+                    
+                    <div class="flex space-x-4 mt-6">
+                        <button onclick="togglePomodoro()" id="pomodoro-toggle-btn" class="w-14 h-14 rounded-full bg-indigo-600 text-white text-xl flex items-center justify-center shadow-lg hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-play"></i>
+                        </button>
+                        <button onclick="resetPomodoro()" class="w-14 h-14 rounded-full bg-gray-200 text-gray-600 text-xl flex items-center justify-center shadow hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 인터랙티브 체크리스트 -->
+                <div class="glass-panel rounded-3xl p-6 flex-1 flex flex-col overflow-hidden mb-8">
+                    <h3 class="font-bold text-lg mb-3 flex items-center text-gray-700">
+                        <i class="fa-solid fa-list-check mr-2 text-indigo-500"></i> 이번 사이클 목표
+                    </h3>
+                    
+                    <div class="flex mb-3">
+                        <input type="text" id="task-input" placeholder="할 일을 입력하세요..." class="flex-1 bg-gray-100 rounded-l-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" onkeypress="handleTaskKeyPress(event)">
+                        <button onclick="addTask()" class="bg-indigo-600 text-white px-4 py-2 rounded-r-lg hover:bg-indigo-700 transition-colors">
+                            추가
+                        </button>
+                    </div>
+
+                    <ul id="task-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2">
+                        <!-- 체크리스트 아이템이 여기에 동적으로 추가됩니다 -->
+                    </ul>
+                </div>
+            </section>
+
+            <!-- ============================== -->
+            <!-- 스톱워치 탭 -->
+            <!-- ============================== -->
+            <section id="view-stopwatch" class="hidden flex flex-col gap-6 h-full mb-8">
+                <!-- 스톱워치 디스플레이 -->
+                <div class="glass-panel rounded-3xl p-8 text-center flex flex-col items-center justify-center">
+                    <div class="mb-2">
+                        <span id="stopwatch-time" class="text-6xl font-black tracking-tighter text-gray-800">00:00.00</span>
+                    </div>
+                    
+                    <div class="flex space-x-4 mt-6">
+                        <button onclick="toggleStopwatch()" id="stopwatch-toggle-btn" class="w-14 h-14 rounded-full bg-teal-600 text-white text-xl flex items-center justify-center shadow-lg hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-play"></i>
+                        </button>
+                        <button onclick="recordLapOrReset()" id="stopwatch-lap-btn" class="w-14 h-14 rounded-full bg-gray-200 text-gray-600 text-xl flex items-center justify-center shadow hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-flag"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 랩(Lap) 기록 리스트 -->
+                <div class="glass-panel rounded-3xl p-6 flex-1 flex flex-col overflow-hidden">
+                    <h3 class="font-bold text-lg mb-3 flex items-center text-gray-700">
+                        <i class="fa-solid fa-stopwatch-20 mr-2 text-teal-500"></i> 구간 기록 (Laps)
+                    </h3>
+                    <ul id="lap-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 text-sm font-mono">
+                        <li class="text-gray-400 text-center mt-4">기록된 랩이 없습니다.</li>
+                    </ul>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // 공통 유틸리티 (Audio)
+        // ==========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playAlarmSound() {
+            // 외부 파일 의존성 없이 Web Audio API로 알람음 생성 (띠링~ 띠링~)
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const playBeep = (time, freq) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, time);
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(1, time + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+                osc.start(time);
+                osc.stop(time + 0.5);
+            };
+
+            const now = audioCtx.currentTime;
+            playBeep(now, 880);       // A5
+            playBeep(now + 0.2, 880); // A5
+            playBeep(now + 0.4, 1046.50); // C6
+        }
+
+        // ==========================================
+        // 탭 제어 로직
+        // ==========================================
+        function switchTab(tabName) {
+            const pomoView = document.getElementById('view-pomodoro');
+            const stopView = document.getElementById('view-stopwatch');
+            const pomoTab = document.getElementById('tab-pomodoro');
+            const stopTab = document.getElementById('tab-stopwatch');
+            const bodyBg = document.getElementById('body-bg');
+
+            if (tabName === 'pomodoro') {
+                pomoView.classList.remove('hidden');
+                stopView.classList.add('hidden');
+                
+                // 탭 스타일 활성화
+                pomoTab.className = 'px-6 py-2 rounded-full font-bold bg-indigo-600 text-white shadow-md transition-colors-all';
+                stopTab.className = 'px-6 py-2 rounded-full font-bold bg-white text-gray-600 shadow-sm transition-colors-all hover:bg-gray-50';
+                
+                updatePomodoroTheme();
+            } else {
+                pomoView.classList.add('hidden');
+                stopView.classList.remove('hidden');
+                
+                // 탭 스타일 활성화
+                stopTab.className = 'px-6 py-2 rounded-full font-bold bg-teal-600 text-white shadow-md transition-colors-all';
+                pomoTab.className = 'px-6 py-2 rounded-full font-bold bg-white text-gray-600 shadow-sm transition-colors-all hover:bg-gray-50';
+                
+                bodyBg.className = 'bg-teal-50 min-h-screen text-gray-800 font-sans transition-colors-all';
+            }
+        }
+
+        // ==========================================
+        // 뽀모도로 타이머 로직
+        // ==========================================
+        const POMO_WORK = 25 * 60;
+        const POMO_BREAK = 5 * 60;
+        
+        let pomoState = {
+            timeLeft: POMO_WORK,
+            isRunning: false,
+            mode: 'work', // 'work' or 'break'
+            intervalId: null
+        };
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updatePomodoroUI() {
+            document.getElementById('pomodoro-time').textContent = formatTime(pomoState.timeLeft);
+            
+            const badge = document.getElementById('pomodoro-mode-badge');
+            const toggleBtn = document.getElementById('pomodoro-toggle-btn');
+            
+            if (pomoState.mode === 'work') {
+                badge.textContent = '🔥 집중 시간';
+                badge.className = 'absolute top-4 px-4 py-1 rounded-full text-sm font-bold bg-indigo-100 text-indigo-700';
+            } else {
+                badge.textContent = '☕ 휴식 시간';
+                badge.className = 'absolute top-4 px-4 py-1 rounded-full text-sm font-bold bg-green-100 text-green-700';
+            }
+
+            toggleBtn.innerHTML = pomoState.isRunning ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
+            updatePomodoroTheme();
+        }
+
+        function updatePomodoroTheme() {
+            const bodyBg = document.getElementById('body-bg');
+            if(document.getElementById('view-pomodoro').classList.contains('hidden')) return;
+
+            if (pomoState.mode === 'work') {
+                bodyBg.className = 'bg-indigo-50 min-h-screen text-gray-800 font-sans transition-colors-all';
+            } else {
+                bodyBg.className = 'bg-green-50 min-h-screen text-gray-800 font-sans transition-colors-all';
+            }
+        }
+
+        function togglePomodoro() {
+            if (pomoState.isRunning) {
+                clearInterval(pomoState.intervalId);
+                pomoState.isRunning = false;
+            } else {
+                pomoState.isRunning = true;
+                if(audioCtx.state === 'suspended') audioCtx.resume(); // 권한 획득
+                pomoState.intervalId = setInterval(() => {
+                    pomoState.timeLeft--;
+                    
+                    if (pomoState.timeLeft < 0) {
+                        playAlarmSound();
+                        
+                        // 사이클 자동 전환
+                        if (pomoState.mode === 'work') {
+                            pomoState.mode = 'break';
+                            pomoState.timeLeft = POMO_BREAK;
+                        } else {
+                            pomoState.mode = 'work';
+                            pomoState.timeLeft = POMO_WORK;
+                        }
+                    }
+                    updatePomodoroUI();
+                }, 1000);
+            }
+            updatePomodoroUI();
+        }
+
+        function resetPomodoro() {
+            clearInterval(pomoState.intervalId);
+            pomoState.isRunning = false;
+            pomoState.timeLeft = pomoState.mode === 'work' ? POMO_WORK : POMO_BREAK;
+            updatePomodoroUI();
+        }
+
+        // ==========================================
+        // 체크리스트 (To-Do) 로직
+        // ==========================================
+        let tasks = [];
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            
+            if(tasks.length === 0) {
+                list.innerHTML = '<li class="text-gray-400 text-center mt-4 text-sm">할 일을 추가하여 집중력을 높이세요.</li>';
+                return;
+            }
+
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between p-3 rounded-lg border border-gray-100 ${task.done ? 'bg-gray-50 opacity-70' : 'bg-white'}`;
+                
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 cursor-pointer flex-1" onclick="toggleTask(${index})">
+                        <div class="w-5 h-5 rounded border flex items-center justify-center ${task.done ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300'}">
+                            ${task.done ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                        </div>
+                        <span class="${task.done ? 'line-through text-gray-400' : 'text-gray-700'} transition-all">${task.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${index})" class="text-gray-300 hover:text-red-500 transition-colors">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if (text) {
+                tasks.push({ text, done: false });
+                input.value = '';
+                renderTasks();
+            }
+        }
+
+        function handleTaskKeyPress(e) {
+            if (e.key === 'Enter') addTask();
+        }
+
+        function toggleTask(index) {
+            tasks[index].done = !tasks[index].done;
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            renderTasks();
+        }
+
+        // ==========================================
+        // 스톱워치 로직
+        // ==========================================
+        let swState = {
+            startTime: 0,
+            elapsedTime: 0,
+            intervalId: null,
+            isRunning: false,
+            laps: []
+        };
+
+        function formatStopwatch(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+            const centiseconds = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+            return `${minutes}:${seconds}.${centiseconds}`;
+        }
+
+        function updateStopwatchUI() {
+            document.getElementById('stopwatch-time').textContent = formatStopwatch(swState.elapsedTime);
+            const toggleBtn = document.getElementById('stopwatch-toggle-btn');
+            const lapBtn = document.getElementById('stopwatch-lap-btn');
+            
+            toggleBtn.innerHTML = swState.isRunning ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
+            lapBtn.innerHTML = swState.isRunning ? '<i class="fa-solid fa-flag"></i>' : '<i class="fa-solid fa-rotate-right"></i>';
+        }
+
+        function toggleStopwatch() {
+            if (swState.isRunning) {
+                // Pause
+                clearInterval(swState.intervalId);
+                swState.isRunning = false;
+            } else {
+                // Start
+                swState.startTime = Date.now() - swState.elapsedTime;
+                swState.intervalId = setInterval(() => {
+                    swState.elapsedTime = Date.now() - swState.startTime;
+                    updateStopwatchUI();
+                }, 10); // 10ms 업데이트
+                swState.isRunning = true;
+            }
+            updateStopwatchUI();
+        }
+
+        function recordLapOrReset() {
+            if (swState.isRunning) {
+                // 랩(Lap) 기록
+                const lapTime = swState.elapsedTime;
+                swState.laps.unshift(lapTime); // 최신 기록을 맨 위에
+                renderLaps();
+            } else {
+                // 리셋
+                swState.elapsedTime = 0;
+                swState.laps = [];
+                renderLaps();
+                updateStopwatchUI();
+            }
+        }
+
+        function renderLaps() {
+            const list = document.getElementById('lap-list');
+            list.innerHTML = '';
+            
+            if(swState.laps.length === 0) {
+                list.innerHTML = '<li class="text-gray-400 text-center mt-4">기록된 랩이 없습니다.</li>';
+                return;
+            }
+
+            swState.laps.forEach((lap, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between py-2 border-b border-gray-100 last:border-0';
+                
+                // 구간 계산 (현재 랩 - 이전 랩)
+                const prevLap = index === swState.laps.length - 1 ? 0 : swState.laps[index + 1];
+                const splitTime = lap - prevLap;
+
+                const lapNumber = swState.laps.length - index;
+                
+                li.innerHTML = `
+                    <span class="text-gray-500">Lap ${lapNumber}</span>
+                    <span class="text-gray-400">+${formatStopwatch(splitTime)}</span>
+                    <span class="font-bold text-gray-700">${formatStopwatch(lap)}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // 초기 렌더링
+        renderTasks();
+    </script>
+</body>
+</html>
